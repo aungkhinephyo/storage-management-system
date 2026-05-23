@@ -50,4 +50,7 @@ export class User {
    */
   @CreateDateColumn({ type: 'timestamp' })
   created_at: Date;
+
+  @Column({ type: 'varchar', default: 'user' })
+  role: string; // Will store either 'admin' or 'user'
 }

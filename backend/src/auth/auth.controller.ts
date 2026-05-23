@@ -1,14 +1,6 @@
-import {
-  Controller,
-  Post,
-  Body,
-  UseGuards,
-  Request,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { Controller, Post, Body, UnauthorizedException } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { UsersService } from '../users/users.service';
-import { AuthGuard } from '@nestjs/passport';
 
 /**
  * @class AuthController
@@ -27,12 +19,18 @@ export class AuthController {
    */
   @Post('login')
   async login(@Body() body: any) {
-    const user = await this.authService.validateUser(
-      body.username,
-      body.password,
-    );
+    const username = body?.username || '';
+    const password = body?.password || '';
+
+    if (!username || !password) {
+      throw new UnauthorizedException(
+        'Username and password fields are strictly required.',
+      );
+    }
+
+    const user = await this.authService.validateUser(username, password);
     if (!user) {
-      throw new UnauthorizedException('Invalid credentials matching records');
+      throw new UnauthorizedException('Invalid credentials matching records.');
     }
     return this.authService.login(user);
   }
@@ -40,13 +38,10 @@ export class AuthController {
   /**
    * @method register
    * @description Handles administrative setup calls for new staff entries.
-   * NOTE: This route is placeholder restricted; checks incoming request context for original admin identity.
    */
   @Post('register')
   async register(@Body() body: any) {
-    // Basic assignment restriction rule: Only admin can trigger user construction
-    // For now, checking against the initial username. In an advanced version, this would check a 'role' column.
-    if (!body.adminPassphrase || body.adminPassphrase !== 'admin-root-key') {
+    if (!body?.adminPassphrase || body.adminPassphrase !== 'admin-root-key') {
       throw new UnauthorizedException(
         'Only an administrator can perform user creation tasks.',
       );

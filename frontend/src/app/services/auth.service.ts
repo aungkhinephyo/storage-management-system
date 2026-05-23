@@ -30,6 +30,25 @@ export class AuthService {
   }
 
   /**
+   * @method getUserRole
+   * @description Decodes the cached JWT token payload string to extract the user's access role profile.
+   */
+  getUserRole(): string {
+    const token = localStorage.getItem('storage_jwt');
+    if (!token) return 'user'; // Default to lowest privilege if missing
+
+    try {
+      // Split the JWT string and decode the middle base64 payload segment
+      const payloadBase64 = token.split('.')[1];
+      const decodedPayload = JSON.parse(atob(payloadBase64));
+      return decodedPayload.role || 'user'; // Extract the role property
+    } catch (e) {
+      console.error('Failed to parse active user payload token properties:', e);
+      return 'user';
+    }
+  }
+
+  /**
    * @method registerUser
    * @description Allows administrators to register a new user account.
    */

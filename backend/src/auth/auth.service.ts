@@ -1,7 +1,7 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { UsersService } from '../users/users.service';
 import { JwtService } from '@nestjs/jwt';
-import * as bcrypt from 'bcrypt';
+import * as bcrypt from 'bcryptjs';
 
 /**
  * @class AuthService
@@ -22,10 +22,21 @@ export class AuthService {
    * @returns {Promise<any>} Explicit safe user data stripped of private properties if correct.
    */
   async validateUser(username: string, pass: string): Promise<any> {
+    // 1. Fetch user from database
     const user = await this.usersService.findByUsername(username);
-    if (user && (await bcrypt.compare(pass, user.password))) {
-      const { password, ...result } = user;
-      return result;
+
+    console.log('--- AUTH COMPILER CHECK ---');
+    console.log('User found in DB:', user ? 'YES' : 'NO');
+
+    if (user) {
+      // 2. Run the bcrypt comparison check
+      const isMatch = await bcrypt.compare(pass, user.password);
+      console.log('Password submitted matches hash:', isMatch ? 'YES' : 'NO');
+
+      if (isMatch) {
+        const { password, ...result } = user;
+        return result;
+      }
     }
     return null;
   }
@@ -37,7 +48,11 @@ export class AuthService {
    * @returns {Promise<{ access_token: string }>} Signed access token object payload wrapper.
    */
   async login(user: any) {
-    const payload = { username: user.username, sub: user.user_id };
+    const payload = {
+      username: user.username,
+      sub: user.user_id,
+      role: user.role,
+    };
     return {
       access_token: this.jwtService.sign(payload),
     };

@@ -12,7 +12,8 @@ import { AuthService } from '../../services/auth.service';
   selector: 'app-login',
   standalone: true,
   imports: [CommonModule, FormsModule],
-  templateUrl: './login.component.html',
+  templateUrl: './login.html',
+  styleUrl: './login.css',
 })
 export class LoginComponent {
   credentials = { username: '', password: '' };
@@ -28,11 +29,26 @@ export class LoginComponent {
    * @description Handles login submission actions and routes valid users to the central application dashboard.
    */
   onLogin(): void {
-    this.authService.login(this.credentials).subscribe({
-      next: () => {
+    const cleanCredentials = {
+      username: this.credentials.username.trim(),
+      password: this.credentials.password.trim(),
+    };
+
+    if (!cleanCredentials.username || !cleanCredentials.password) {
+      this.errorMessage = 'Username and password fields cannot be left blank.';
+      return;
+    }
+
+    // Fire off our updated auth pipeline
+    this.authService.login(cleanCredentials).subscribe({
+      next: (response) => {
+        console.log('Login verification succeeded! Token cached.');
+
+        // Force the browser view layout to navigate directly to the storage dashboard
         this.router.navigate(['/dashboard']);
       },
       error: (err) => {
+        console.error('Authentication stream error:', err);
         this.errorMessage =
           err.error?.message || 'Authentication failed. Please verify credentials.';
       },

@@ -1,22 +1,25 @@
 import { Routes } from '@angular/router';
-import { authGuard } from './guards/auth.guard';
+import { LoginComponent } from './components/login/login';
+import { DashboardComponent } from './components/dashboard/dashboard';
+import { authGuard } from './guards/auth.guard'; // Import your guard function
 
 export const routes: Routes = [
   {
     path: 'login',
-    loadComponent: () => import('./components/login/login.component').then((m) => m.LoginComponent),
+    component: LoginComponent,
   },
   {
     path: 'dashboard',
-    loadComponent: () =>
-      import('./components/dashboard/dashboard.component').then((m) => m.DashboardComponent),
-    canActivate: [authGuard], // Locked behind session validation
+    component: DashboardComponent,
+    canActivate: [authGuard], // <--- CRITICAL: This line blocks unauthorized URL jumping!
   },
   {
-    path: 'admin',
-    loadComponent: () => import('./components/admin/admin.component').then((m) => m.AdminComponent),
-    canActivate: [authGuard],
+    path: '',
+    redirectTo: 'login',
+    pathMatch: 'full',
   },
-  { path: '', redirectTo: '/login', pathMatch: 'full' },
-  { path: '**', redirectTo: '/login' },
+  {
+    path: '**',
+    redirectTo: 'login',
+  },
 ];

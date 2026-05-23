@@ -32,7 +32,9 @@ export class ItemsService {
    * @description Gathers full storage inventory collections, pulling along basic category mapping descriptors.
    */
   async findAll(): Promise<Item[]> {
-    return this.itemRepository.find({ relations: ['category'] });
+    return this.itemRepository.find({
+      relations: { category: true }, // Altered from array to object map syntax
+    });
   }
 
   /**
@@ -42,7 +44,7 @@ export class ItemsService {
   async findOne(id: number): Promise<Item> {
     const item = await this.itemRepository.findOne({
       where: { item_id: id },
-      relations: ['category'],
+      relations: { category: true }, // Altered from array to object map syntax
     });
     if (!item) {
       throw new NotFoundException(

@@ -1,10 +1,12 @@
-<nav class="navbar navbar-dark bg-dark px-4 py-3 shadow-sm mb-4">
-  <span class="navbar-brand mb-0 h1"><i class="bi bi-shield-lock-fill me-2 text-primary"></i>Storage Management
-    Console</span>
-  <div>
-    <button class="btn btn-outline-info btn-sm me-2" routerLink="/admin"><i class="bi bi-person-plus me-1"></i>Admin
-      Workspace</button>
-    <button class="btn btn-danger btn-sm" (click)="onLogout()"><i class="bi bi-box-arrow-right me-1"></i>Logout</button>
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark px-3 mb-4">
+  <span class="navbar-brand mb-0 h1">📦 Storage Cockpit</span>
+
+  <div class="ms-auto d-flex align-items-center">
+    <button *ngIf="isAdmin" class="btn btn-outline-info btn-sm me-3" (click)="openRegisterModal()">
+      <i class="bi bi-person-plus-fill me-1"></i> Register User Account
+    </button>
+
+    <button class="btn btn-danger btn-sm" (click)="onLogout()">Logout</button>
   </div>
 </nav>
 
@@ -25,11 +27,23 @@
         <ul class="list-group list-group-flush max-vh-50 overflow-auto">
           <li *ngFor="let cat of categories"
             class="list-group-item d-flex justify-content-between align-items-center px-1">
-            <span>{{ cat.category_name }}</span>
-            <button class="btn btn-link text-danger p-0 border-0" (click)="deleteCategory(cat.category_id)"><i
-                class="bi bi-trash3"></i></button>
+
+            <span *ngIf="editingCategoryId !== cat.category_id">{{ cat.category_name }}</span>
+
+            <input *ngIf="editingCategoryId === cat.category_id" type="text" [(ngModel)]="editCategoryName"
+              class="form-control form-control-sm me-2" style="max-width: 150px;">
+
+            <div>
+              <button *ngIf="editingCategoryId !== cat.category_id" class="btn btn-link text-warning p-0 me-2"
+                (click)="startEditCategory(cat)"><i class="bi bi-pencil-square"></i></button>
+              <button *ngIf="editingCategoryId === cat.category_id" class="btn btn-link text-success p-0 me-2"
+                (click)="saveCategoryUpdate(cat.category_id)"><i class="bi bi-check-square-fill"></i></button>
+
+              <button class="btn btn-link text-danger p-0" (click)="deleteCategory(cat.category_id)"><i
+                  class="bi bi-trash3"></i></button>
+            </div>
+
           </li>
-          <li *ngIf="categories.length === 0" class="text-muted text-center py-2 small">No active categories found</li>
         </ul>
       </div>
     </div>
@@ -76,27 +90,119 @@
             <tbody>
               <tr *ngFor="let item of items">
                 <td><span class="badge bg-secondary">{{ item.item_id }}</span></td>
-                <td><strong>{{ item.item_name }}</strong></td>
-                <td><span class="text-muted">{{ item.category?.category_name || 'Unassigned' }}</span></td>
+
                 <td>
-                  <span [class]="item.quantity > 0 ? 'badge bg-success' : 'badge bg-danger'">
-                    {{ item.quantity }} units
+                  <span *ngIf="editingItemId !== item.item_id"><strong>{{ item.item_name }}</strong></span>
+                  <input *ngIf="editingItemId === item.item_id" type="text" [(ngModel)]="editItemData.item_name"
+                    class="form-control form-control-sm">
+                </td>
+
+                <td>
+                  <span *ngIf="editingItemId !== item.item_id" class="text-muted">
+                    {{ item.category?.category_name || 'Unassigned' }}
                   </span>
+
+                  <select *ngIf="editingItemId === item.item_id" [(ngModel)]="editItemData.category_id"
+                    class="form-select form-select-sm">
+                    <option [ngValue]="null">-- Unassigned --</option>
+                    <option *ngFor="let cat of categories" [ngValue]="cat.category_id">
+                      {{ cat.category_name }}
+                    </option>
+                  </select>
                 </td>
+
+                <td>
+                  <span *ngIf="editingItemId !== item.item_id"
+                    [class]="item.quantity > 0 ? 'badge bg-success' : 'badge bg-danger'">
+                    {{ item.quantity }}
+                  </span>
+                  <input *ngIf="editingItemId === item.item_id" type="number" [(ngModel)]="editItemData.quantity"
+                    class="form-control form-control-sm" style="max-width: 90px;">
+                </td>
+
                 <td class="text-end">
-                  <button class="btn btn-outline-danger btn-sm" (click)="deleteItem(item.item_id)">
-                    <i class="bi bi-trash3-fill"></i>
-                  </button>
+                  <ng-container *ngIf="editingItemId !== item.item_id">
+                    <button class="btn btn-outline-warning btn-sm me-1" (click)="startEditItem(item)">
+                      <i class="bi bi-pencil-fill"></i>
+                    </button>
+                    <button class="btn btn-outline-danger btn-sm" (click)="deleteItem(item.item_id)">
+                      <i class="bi bi-trash3-fill"></i>
+                    </button>
+                  </ng-container>
+
+                  <ng-container *ngIf="editingItemId === item.item_id">
+                    <button class="btn btn-success btn-sm me-1" (click)="saveItemUpdate(item.item_id)">
+                      <i class="bi bi-save-fill"></i>
+                    </button>
+                    <button class="btn btn-secondary btn-sm" (click)="editingItemId = null">
+                      <i class="bi bi-x-circle-fill"></i>
+                    </button>
+                  </ng-container>
                 </td>
-              </tr>
-              <tr *ngIf="items.length === 0">
-                <td colspan="5" class="text-center text-muted py-4">No inventory tracking entries matching current
-                  records.</td>
+
               </tr>
             </tbody>
           </table>
         </div>
       </div>
+    </div>
+  </div>
+</div>
+
+<div *ngIf="showRegisterModal" class="modal fade show d-block animate fadeIn" tabindex="-1"
+  style="background: rgba(0,0,0,0.55); backdrop-filter: blur(3px);">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-info shadow-lg">
+
+      <div class="modal-header bg-info text-dark">
+        <h5 class="modal-title fw-bold"><i class="bi bi-shield-lock-fill me-2"></i>Provision User Profile</h5>
+        <button type="button" class="btn-close" (click)="closeRegisterModal()"></button>
+      </div>
+
+      <form (ngSubmit)="registerNewUser()">
+        <div class="modal-body">
+
+          <div *ngIf="registrationMessage" [class]="registrationSuccess ? 'alert alert-success' : 'alert alert-danger'"
+            class="alert py-2 small">
+            {{ registrationMessage }}
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-bold text-muted mb-1">System Account Username</label>
+            <div class="input-group input-group-sm">
+              <span class="input-group-text"><i class="bi bi-person-badge"></i></span>
+              <input type="text" [(ngModel)]="newUser.username" name="regUsername" class="form-control"
+                placeholder="e.g., floor_manager_dan" required autocomplete="off">
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-bold text-muted mb-1">Account Password Access Code</label>
+            <div class="input-group input-group-sm">
+              <span class="input-group-text"><i class="bi bi-key-fill"></i></span>
+              <input type="password" [(ngModel)]="newUser.password" name="regPassword" class="form-control"
+                placeholder="••••••••" required>
+            </div>
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label small fw-bold text-muted mb-1">System System Authorization Role Group</label>
+            <select [(ngModel)]="newUser.role" name="regRole" class="form-select form-select-sm">
+              <option value="user">Standard Inventory Operator (User)</option>
+              <option value="admin">System Administrator (Admin)</option>
+            </select>
+          </div>
+
+        </div>
+
+        <div class="modal-footer bg-light py-2">
+          <button type="button" class="btn btn-secondary btn-sm fw-bold" (click)="closeRegisterModal()">Cancel</button>
+          <button type="submit" class="btn btn-info btn-sm text-dark fw-bold px-3">
+            <i class="bi bi-cloud-arrow-up-fill me-1"></i> Save Account
+          </button>
+        </div>
+      </form>
+
     </div>
   </div>
 </div>

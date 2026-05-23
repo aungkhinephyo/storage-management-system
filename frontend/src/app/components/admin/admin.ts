@@ -12,7 +12,8 @@ import { AuthService } from '../../services/auth.service';
   selector: 'app-admin',
   standalone: true,
   imports: [CommonModule, FormsModule, RouterModule],
-  templateUrl: './admin.component.html',
+  templateUrl: './admin.html',
+  styleUrl: './admin.css',
 })
 export class AdminComponent {
   userForm = { username: '', email: '', password: '' };
